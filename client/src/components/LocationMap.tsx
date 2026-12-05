@@ -8,6 +8,7 @@ import {
   Loader2,
   MapPin,
   Navigation,
+  Search,
   Trash2,
 } from 'lucide-react';
 import type { ComplaintLocation } from '../types';
@@ -55,6 +56,8 @@ export function LocationPickerMap({
   const [manualMode, setManualMode] = useState(false);
   const [manualLat, setManualLat] = useState('');
   const [manualLng, setManualLng] = useState('');
+  const [placeQuery, setPlaceQuery] = useState('');
+  const [searchingPlace, setSearchingPlace] = useState(false);
 
   // Initialize Leaflet map only when real coordinates are present
   useEffect(() => {
@@ -118,9 +121,11 @@ export function LocationPickerMap({
 
       mapRef.current = map;
       markerRef.current = marker;
+      setTimeout(() => map.invalidateSize(), 150);
     } else {
       mapRef.current.setView(latLng, mapRef.current.getZoom());
       markerRef.current?.setLatLng(latLng);
+      setTimeout(() => mapRef.current?.invalidateSize(), 150);
     }
 
     // Accuracy circle
@@ -151,6 +156,13 @@ export function LocationPickerMap({
 
   const handleDetectLocation = () => {
     setGeoError(null);
+    if (!window.isSecureContext) {
+      setGeoError(
+        'Browser GPS requires HTTPS (which works automatically when deployed on Render) or localhost. Please use Search Place or Manual Location Entry below.'
+      );
+      setManualMode(true);
+      return;
+    }
     if (!('geolocation' in navigator)) {
       setGeoError(
         'Browser Geolocation API is not supported on this device. Please use the Manual Location Entry option below.'
@@ -233,6 +245,58 @@ export function LocationPickerMap({
     });
   };
 
+  const handleSearchPlace = async () => {
+    if (!placeQuery.trim()) return;
+    setGeoError(null);
+    setSearchingPlace(true);
+    try {
+      const url = `https://nominatim.openstreetmap.org/search?format=json&limit=1&q=${encodeURIComponent(
+        placeQuery.trim()
+      )}`;
+      const res = await fetch(url, {
+        headers: { Accept: 'application/json' },
+      });
+      if (!res.ok) {
+        throw new Error('Place search service is temporarily unavailable.');
+      }
+      const results = (await res.json()) as Array<{
+        lat: string;
+        lon: string;
+        display_name: string;
+      }>;
+      if (!results || results.length === 0) {
+        setGeoError(
+          'No matching campus or place found. Try a broader name (e.g. "Varur Hubli") or enter coordinates manually.'
+        );
+        return;
+      }
+      const best = results[0];
+      const lat = Number(best.lat);
+      const lng = Number(best.lon);
+      if (!Number.isFinite(lat) || !Number.isFinite(lng)) {
+        setGeoError('Invalid coordinates returned for this place.');
+        return;
+      }
+      onChange({
+        latitude: Number(lat.toFixed(6)),
+        longitude: Number(lng.toFixed(6)),
+        accuracy: null,
+        timestamp: new Date().toISOString(),
+        source: 'manual',
+        note: value.note || best.display_name.split(',').slice(0, 3).join(', '),
+        confirmed: true,
+      });
+    } catch (err) {
+      setGeoError(
+        err instanceof Error
+          ? err.message
+          : 'Unable to search place. Enter coordinates manually below.'
+      );
+    } finally {
+      setSearchingPlace(false);
+    }
+  };
+
   const clearLocation = () => {
     setGeoError(null);
     setManualLat('');
@@ -299,8 +363,36 @@ export function LocationPickerMap({
       {manualMode && (
         <div className="p-4 rounded-xl bg-white border border-slate-200 space-y-3">
           <p className="text-xs font-semibold text-slate-700">
-            Manual Location Fallback (when GPS is unavailable)
+            Search Campus / Place or Enter Coordinates Manually (for PCs without GPS)
           </p>
+          <div className="flex gap-2">
+            <input
+              type="text"
+              value={placeQuery}
+              onChange={(e) => setPlaceQuery(e.target.value)}
+              onKeyDown={(e) => {
+                if (e.key === 'Enter') {
+                  e.preventDefault();
+                  void handleSearchPlace();
+                }
+              }}
+              placeholder="Search place on OpenStreetMap (e.g., AGM College Varur Hubli)"
+              className="flex-1 px-3 py-2 rounded-lg border border-slate-200 text-xs focus:outline-none focus:ring-2 focus:ring-sky-500"
+            />
+            <button
+              type="button"
+              disabled={searchingPlace}
+              onClick={() => void handleSearchPlace()}
+              className="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-lg bg-[#0F294A] hover:bg-[#163a66] disabled:opacity-60 text-white text-xs font-semibold shrink-0"
+            >
+              {searchingPlace ? (
+                <Loader2 className="h-3.5 w-3.5 animate-spin" />
+              ) : (
+                <Search className="h-3.5 w-3.5" />
+              )}
+              Find on Map
+            </button>
+          </div>
           <div className="grid sm:grid-cols-3 gap-3">
             <input
               type="number"
@@ -340,6 +432,25 @@ export function LocationPickerMap({
               placeholder="Or enter a campus landmark description (e.g., Near Central Library North Entrance)"
               className="w-full px-3 py-2 rounded-lg border border-slate-200 text-xs focus:outline-none focus:ring-2 focus:ring-sky-500"
             />
+          </div>
+        </div>
+      )}
+
+      {hasCoords && value.accuracy !== null && value.accuracy > 1000 && (
+        <div className="p-3 rounded-xl bg-orange-50 border border-orange-200 flex items-start gap-2.5 text-xs text-orange-900">
+          <AlertTriangle className="h-4 w-4 text-orange-600 shrink-0 mt-0.5" />
+          <div>
+            <p className="font-semibold">
+              Approximate PC/Network Location Detected (±
+              {Math.round(value.accuracy / 1000)} km accuracy)
+            </p>
+            <p className="mt-0.5 text-orange-800">
+              Desktop PCs without GPS hardware estimate location from your
+              internet IP. On a mobile phone (over HTTPS), GPS accuracy is
+              typically 5–25 m. Click <strong>Manual Location Entry</strong>{' '}
+              above to search your campus (e.g. &ldquo;Varur Hubli&rdquo;) and
+              drag the pin to your exact building.
+            </p>
           </div>
         </div>
       )}
@@ -460,6 +571,7 @@ export function LocationViewerMap({
     }
 
     mapRef.current = map;
+    setTimeout(() => map.invalidateSize(), 150);
 
     return () => {
       map.remove();

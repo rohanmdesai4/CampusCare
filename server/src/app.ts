@@ -36,7 +36,7 @@ export function createApp() {
             'blob:',
             'https://*.tile.openstreetmap.org',
           ],
-          connectSrc: ["'self'"],
+          connectSrc: ["'self'", 'https://nominatim.openstreetmap.org'],
         },
       },
     })
