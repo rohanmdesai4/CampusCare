@@ -234,6 +234,25 @@ export function LandingPage() {
               </Link>
             </div>
 
+            <div className="flex flex-wrap items-center gap-3 text-xs text-slate-300">
+              <span>Campus Personnel Portals:</span>
+              <Link
+                to="/staff/login"
+                className="inline-flex items-center gap-1 text-sky-300 hover:text-white underline underline-offset-4"
+              >
+                <Wrench className="h-3.5 w-3.5" />
+                Staff Login
+              </Link>
+              <span>·</span>
+              <Link
+                to="/admin/login"
+                className="inline-flex items-center gap-1 text-sky-300 hover:text-white underline underline-offset-4"
+              >
+                <ShieldCheck className="h-3.5 w-3.5" />
+                Admin Portal
+              </Link>
+            </div>
+
             <div className="grid grid-cols-3 gap-4 pt-6 border-t border-white/10 max-w-lg">
               <div>
                 <p className="text-xl sm:text-2xl font-bold text-white">GPS</p>
