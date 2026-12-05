@@ -10,6 +10,7 @@ import { AdminComplaintDetailPage } from './pages/admin/AdminComplaintDetailPage
 import { AdminComplaintsPage } from './pages/admin/AdminComplaintsPage';
 import { AdminDashboardPage } from './pages/admin/AdminDashboardPage';
 import { AdminLoginPage } from './pages/admin/AdminLoginPage';
+import { AdminSettingsPage } from './pages/admin/AdminSettingsPage';
 import { AdminStaffPage } from './pages/admin/AdminStaffPage';
 import { AdminUsersPage } from './pages/admin/AdminUsersPage';
 import { StaffComplaintDetailPage } from './pages/staff/StaffComplaintDetailPage';
@@ -125,6 +126,14 @@ export function App() {
                 element={
                   <ProtectedRoute allowedRoles={['admin']}>
                     <AdminUsersPage />
+                  </ProtectedRoute>
+                }
+              />
+              <Route
+                path="/admin/settings"
+                element={
+                  <ProtectedRoute allowedRoles={['admin']}>
+                    <AdminSettingsPage />
                   </ProtectedRoute>
                 }
               />

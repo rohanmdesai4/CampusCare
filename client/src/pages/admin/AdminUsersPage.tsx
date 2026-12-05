@@ -1,10 +1,16 @@
 import { useCallback, useEffect, useState } from 'react';
-import { LoadingSpinner } from '../../components/Logo';
+import { ConfirmModal } from '../../components/ConfirmModal';
+import { TableSkeleton } from '../../components/Skeleton';
 import { useAuth } from '../../context/AuthContext';
 import { useToast } from '../../context/ToastContext';
 import { apiRequest } from '../../lib/api';
 import type { User, UserRole } from '../../types';
 import { AdminLayout } from './AdminLayout';
+
+type PendingAction =
+  | { kind: 'toggle'; user: User }
+  | { kind: 'role'; user: User; nextRole: UserRole }
+  | null;
 
 export function AdminUsersPage() {
   const { user: currentUser } = useAuth();
@@ -12,6 +18,8 @@ export function AdminUsersPage() {
   const [users, setUsers] = useState<User[]>([]);
   const [roleFilter, setRoleFilter] = useState<string>('All');
   const [loading, setLoading] = useState(true);
+  const [pendingAction, setPendingAction] = useState<PendingAction>(null);
+  const [processing, setProcessing] = useState(false);
 
   const loadUsers = useCallback(async () => {
     try {
@@ -27,17 +35,34 @@ export function AdminUsersPage() {
     void loadUsers();
   }, [loadUsers]);
 
-  const toggleActive = async (target: User) => {
+  const executeConfirmed = async () => {
+    if (!pendingAction) return;
+    setProcessing(true);
     try {
-      await apiRequest(`/api/admin/users/${target.id}`, {
-        method: 'PATCH',
-        body: JSON.stringify({ isActive: !target.isActive }),
-      });
-      showToast(
-        target.isActive ? 'Account Deactivated' : 'Account Activated',
-        'success',
-        `${target.name} updated.`
-      );
+      if (pendingAction.kind === 'toggle') {
+        const target = pendingAction.user;
+        await apiRequest(`/api/admin/users/${target.id}`, {
+          method: 'PATCH',
+          body: JSON.stringify({ isActive: !target.isActive }),
+        });
+        showToast(
+          target.isActive ? 'Account Deactivated' : 'Account Activated',
+          'success',
+          `${target.name} updated.`
+        );
+      } else {
+        const { user: target, nextRole } = pendingAction;
+        await apiRequest(`/api/admin/users/${target.id}`, {
+          method: 'PATCH',
+          body: JSON.stringify({ role: nextRole }),
+        });
+        showToast(
+          'Role Updated',
+          'success',
+          `${target.name} is now ${nextRole}.`
+        );
+      }
+      setPendingAction(null);
       await loadUsers();
     } catch (err) {
       showToast(
@@ -45,23 +70,8 @@ export function AdminUsersPage() {
         'error',
         err instanceof Error ? err.message : 'Unable to update account.'
       );
-    }
-  };
-
-  const changeRole = async (target: User, role: UserRole) => {
-    try {
-      await apiRequest(`/api/admin/users/${target.id}`, {
-        method: 'PATCH',
-        body: JSON.stringify({ role }),
-      });
-      showToast('Role Updated', 'success', `${target.name} is now ${role}.`);
-      await loadUsers();
-    } catch (err) {
-      showToast(
-        'Role Update Failed',
-        'error',
-        err instanceof Error ? err.message : 'Unable to update role.'
-      );
+    } finally {
+      setProcessing(false);
     }
   };
 
@@ -71,8 +81,8 @@ export function AdminUsersPage() {
       subtitle="View registered students, manage access status, and control user roles"
     >
       <div className="space-y-5">
-        <div className="flex flex-wrap items-center justify-between gap-3 bg-white rounded-2xl p-4 border border-slate-200 shadow-xs">
-          <div className="flex items-center gap-2">
+        <div className="flex flex-wrap items-center justify-between gap-3 bg-white rounded-2xl p-4 border border-slate-200/80 shadow-xs">
+          <div className="flex flex-wrap items-center gap-2">
             {['All', 'student', 'staff', 'admin'].map((r) => (
               <button
                 key={r}
@@ -93,9 +103,13 @@ export function AdminUsersPage() {
           </p>
         </div>
 
-        <div className="bg-white rounded-2xl border border-slate-200 shadow-xs overflow-hidden">
+        <div className="bg-white rounded-2xl border border-slate-200/80 shadow-xs overflow-hidden">
           {loading ? (
-            <LoadingSpinner label="Loading accounts..." />
+            <TableSkeleton rows={5} />
+          ) : users.length === 0 ? (
+            <div className="p-10 text-center text-sm text-slate-500">
+              No accounts found for this role filter.
+            </div>
           ) : (
             <div className="overflow-x-auto">
               <table className="w-full text-left text-sm">
@@ -126,8 +140,13 @@ export function AdminUsersPage() {
                         <select
                           disabled={u.id === currentUser?.id}
                           value={u.role}
+                          aria-label={`Change role for ${u.name}`}
                           onChange={(e) =>
-                            void changeRole(u, e.target.value as UserRole)
+                            setPendingAction({
+                              kind: 'role',
+                              user: u,
+                              nextRole: e.target.value as UserRole,
+                            })
                           }
                           className="px-2.5 py-1 rounded-lg border border-slate-200 text-xs bg-white disabled:opacity-60"
                         >
@@ -154,7 +173,9 @@ export function AdminUsersPage() {
                         <button
                           type="button"
                           disabled={u.id === currentUser?.id}
-                          onClick={() => void toggleActive(u)}
+                          onClick={() =>
+                            setPendingAction({ kind: 'toggle', user: u })
+                          }
                           className="px-3 py-1.5 rounded-lg border border-slate-200 hover:bg-slate-100 disabled:opacity-40 text-xs font-semibold text-slate-700"
                         >
                           {u.isActive ? 'Deactivate' : 'Activate'}
@@ -168,6 +189,35 @@ export function AdminUsersPage() {
           )}
         </div>
       </div>
+
+      <ConfirmModal
+        open={Boolean(pendingAction)}
+        title={
+          pendingAction?.kind === 'role'
+            ? 'Change User Role?'
+            : pendingAction?.user.isActive
+              ? 'Deactivate User Account?'
+              : 'Activate User Account?'
+        }
+        message={
+          pendingAction?.kind === 'role'
+            ? `Change ${pendingAction.user.name}'s role from ${pendingAction.user.role} to ${pendingAction.nextRole}?`
+            : pendingAction
+              ? `Are you sure you want to ${
+                  pendingAction.user.isActive ? 'deactivate' : 'activate'
+                } ${pendingAction.user.name} (${pendingAction.user.email})?`
+              : ''
+        }
+        confirmLabel="Confirm Change"
+        variant={
+          pendingAction?.kind === 'toggle' && pendingAction.user.isActive
+            ? 'danger'
+            : 'primary'
+        }
+        loading={processing}
+        onConfirm={() => void executeConfirmed()}
+        onCancel={() => setPendingAction(null)}
+      />
     </AdminLayout>
   );
 }

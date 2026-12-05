@@ -1,7 +1,7 @@
-import { useCallback, useEffect, useState } from 'react';
+import { useCallback, useEffect, useMemo, useState } from 'react';
 import { Link } from 'react-router-dom';
-import { Download, MapPin, Search } from 'lucide-react';
-import { LoadingSpinner } from '../../components/Logo';
+import { ArrowUpDown, Download, MapPin, Search } from 'lucide-react';
+import { TableSkeleton } from '../../components/Skeleton';
 import { PriorityBadge, StatusBadge } from '../../components/StatusBadge';
 import { useNotifications } from '../../context/NotificationsContext';
 import { useToast } from '../../context/ToastContext';
@@ -13,6 +13,13 @@ import {
   type Complaint,
 } from '../../types';
 import { AdminLayout } from './AdminLayout';
+
+const PRIORITY_RANK: Record<string, number> = {
+  Urgent: 4,
+  High: 3,
+  Medium: 2,
+  Low: 1,
+};
 
 export function AdminComplaintsPage() {
   const { lastLiveEventAt } = useNotifications();
@@ -26,6 +33,9 @@ export function AdminComplaintsPage() {
   const [status, setStatus] = useState('All');
   const [dateFrom, setDateFrom] = useState('');
   const [dateTo, setDateTo] = useState('');
+  const [sortBy, setSortBy] = useState<
+    'newest' | 'oldest' | 'priority' | 'status'
+  >('newest');
 
   const buildQueryString = useCallback(() => {
     const params = new URLSearchParams();
@@ -54,6 +64,23 @@ export function AdminComplaintsPage() {
     void loadComplaints();
   }, [loadComplaints, lastLiveEventAt]);
 
+  const sortedComplaints = useMemo(() => {
+    const copy = [...complaints];
+    if (sortBy === 'oldest') {
+      copy.sort((a, b) => a.id - b.id);
+    } else if (sortBy === 'priority') {
+      copy.sort(
+        (a, b) =>
+          (PRIORITY_RANK[b.priority] || 0) - (PRIORITY_RANK[a.priority] || 0)
+      );
+    } else if (sortBy === 'status') {
+      copy.sort((a, b) => a.status.localeCompare(b.status));
+    } else {
+      copy.sort((a, b) => b.id - a.id);
+    }
+    return copy;
+  }, [complaints, sortBy]);
+
   const handleExportCsv = async () => {
     try {
       const qs = buildQueryString();
@@ -74,11 +101,11 @@ export function AdminComplaintsPage() {
   return (
     <AdminLayout
       title="All Campus Complaints"
-      subtitle="Search, filter, assign maintenance staff, inspect GPS pins, and export reports"
+      subtitle="Search, filter, sort, assign maintenance staff, inspect GPS pins, and export reports"
     >
       <div className="space-y-5">
         {/* Filter Bar */}
-        <div className="bg-white rounded-2xl p-4 sm:p-5 border border-slate-200 shadow-xs space-y-3">
+        <div className="bg-white rounded-2xl p-4 sm:p-5 border border-slate-200/80 shadow-xs space-y-3">
           <div className="flex flex-col lg:flex-row lg:items-center justify-between gap-3">
             <div className="relative flex-1">
               <Search className="h-4 w-4 text-slate-400 absolute left-3 top-1/2 -translate-y-1/2" />
@@ -87,23 +114,49 @@ export function AdminComplaintsPage() {
                 value={search}
                 onChange={(e) => setSearch(e.target.value)}
                 placeholder="Search by Complaint ID, student name, student ID, title, or building..."
+                aria-label="Search complaints"
                 className="w-full pl-9 pr-3 py-2 rounded-xl border border-slate-200 text-sm focus:outline-none focus:ring-2 focus:ring-sky-500"
               />
             </div>
-            <button
-              type="button"
-              onClick={handleExportCsv}
-              className="inline-flex items-center justify-center gap-2 px-4 py-2 rounded-xl bg-[#0F294A] hover:bg-[#163a66] text-white text-xs font-semibold shrink-0 transition-colors"
-            >
-              <Download className="h-4 w-4 text-sky-300" />
-              Export CSV Report
-            </button>
+            <div className="flex flex-wrap items-center gap-2">
+              <div className="inline-flex items-center gap-1.5 px-3 py-2 rounded-xl border border-slate-200 bg-slate-50 text-xs">
+                <ArrowUpDown className="h-3.5 w-3.5 text-slate-500" />
+                <select
+                  value={sortBy}
+                  onChange={(e) =>
+                    setSortBy(
+                      e.target.value as
+                        | 'newest'
+                        | 'oldest'
+                        | 'priority'
+                        | 'status'
+                    )
+                  }
+                  aria-label="Sort complaints"
+                  className="bg-transparent font-semibold text-slate-700 focus:outline-none"
+                >
+                  <option value="newest">Sort: Newest First</option>
+                  <option value="oldest">Sort: Oldest First</option>
+                  <option value="priority">Sort: Priority High → Low</option>
+                  <option value="status">Sort: Status</option>
+                </select>
+              </div>
+              <button
+                type="button"
+                onClick={handleExportCsv}
+                className="inline-flex items-center justify-center gap-2 px-4 py-2 rounded-xl bg-[#0F294A] hover:bg-[#163a66] text-white text-xs font-semibold shrink-0 transition-colors"
+              >
+                <Download className="h-4 w-4 text-sky-300" />
+                Export CSV Report
+              </button>
+            </div>
           </div>
 
           <div className="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-5 gap-3">
             <select
               value={category}
               onChange={(e) => setCategory(e.target.value)}
+              aria-label="Filter by category"
               className="px-3 py-2 rounded-xl border border-slate-200 text-xs bg-white focus:outline-none focus:ring-2 focus:ring-sky-500"
             >
               <option value="All">All Categories</option>
@@ -117,6 +170,7 @@ export function AdminComplaintsPage() {
             <select
               value={priority}
               onChange={(e) => setPriority(e.target.value)}
+              aria-label="Filter by priority"
               className="px-3 py-2 rounded-xl border border-slate-200 text-xs bg-white focus:outline-none focus:ring-2 focus:ring-sky-500"
             >
               <option value="All">All Priorities</option>
@@ -130,6 +184,7 @@ export function AdminComplaintsPage() {
             <select
               value={status}
               onChange={(e) => setStatus(e.target.value)}
+              aria-label="Filter by status"
               className="px-3 py-2 rounded-xl border border-slate-200 text-xs bg-white focus:outline-none focus:ring-2 focus:ring-sky-500"
             >
               <option value="All">All Statuses</option>
@@ -157,89 +212,124 @@ export function AdminComplaintsPage() {
           </div>
         </div>
 
-        {/* Table */}
-        <div className="bg-white rounded-2xl border border-slate-200 shadow-xs overflow-hidden">
+        {/* Results */}
+        <div className="bg-white rounded-2xl border border-slate-200/80 shadow-xs overflow-hidden">
           {loading ? (
-            <LoadingSpinner label="Loading complaints..." />
-          ) : complaints.length === 0 ? (
+            <TableSkeleton rows={6} />
+          ) : sortedComplaints.length === 0 ? (
             <div className="p-10 text-center text-sm text-slate-500">
               No complaints found matching your filters.
             </div>
           ) : (
-            <div className="overflow-x-auto">
-              <table className="w-full text-left text-sm">
-                <thead className="bg-slate-50 text-xs text-slate-500 uppercase tracking-wider">
-                  <tr>
-                    <th className="px-5 py-3 font-semibold">ID</th>
-                    <th className="px-5 py-3 font-semibold">Complaint</th>
-                    <th className="px-5 py-3 font-semibold">Student</th>
-                    <th className="px-5 py-3 font-semibold">Location</th>
-                    <th className="px-5 py-3 font-semibold">Assigned Staff</th>
-                    <th className="px-5 py-3 font-semibold">Priority</th>
-                    <th className="px-5 py-3 font-semibold">Status</th>
-                    <th className="px-5 py-3 font-semibold text-right">
-                      Action
-                    </th>
-                  </tr>
-                </thead>
-                <tbody className="divide-y divide-slate-100">
-                  {complaints.map((c) => (
-                    <tr
-                      key={c.id}
-                      className="hover:bg-slate-50/70 transition-colors"
-                    >
-                      <td className="px-5 py-3.5 font-mono text-xs font-bold text-[#0F294A] whitespace-nowrap">
+            <>
+              {/* Mobile Cards */}
+              <div className="md:hidden divide-y divide-slate-100">
+                {sortedComplaints.map((c) => (
+                  <div key={c.id} className="p-4 space-y-2.5">
+                    <div className="flex items-center justify-between gap-2">
+                      <span className="font-mono text-xs font-bold text-[#0F294A]">
                         {c.complaintCode}
-                      </td>
-                      <td className="px-5 py-3.5">
-                        <p className="font-semibold text-slate-900 line-clamp-1">
-                          {c.title}
-                        </p>
-                        <p className="text-xs text-slate-500">{c.category}</p>
-                      </td>
-                      <td className="px-5 py-3.5 text-xs">
-                        <p className="font-semibold text-slate-800">
-                          {c.student.name}
-                        </p>
-                        <p className="text-slate-500">
-                          {c.student.studentId || c.student.email}
-                        </p>
-                      </td>
-                      <td className="px-5 py-3.5 text-xs text-slate-600">
-                        <div>
-                          {c.building}, Floor {c.floor}, Room {c.roomNumber}
-                        </div>
-                        {c.location.latitude !== null && (
-                          <span className="inline-flex items-center gap-1 text-[11px] text-sky-600 font-medium">
-                            <MapPin className="h-3 w-3" />
-                            GPS Pin
-                          </span>
-                        )}
-                      </td>
-                      <td className="px-5 py-3.5 text-xs text-slate-700">
-                        {c.assignment?.staffName || (
-                          <span className="text-slate-400">Unassigned</span>
-                        )}
-                      </td>
-                      <td className="px-5 py-3.5">
-                        <PriorityBadge priority={c.priority} />
-                      </td>
-                      <td className="px-5 py-3.5">
-                        <StatusBadge status={c.status} />
-                      </td>
-                      <td className="px-5 py-3.5 text-right">
-                        <Link
-                          to={`/admin/complaints/${c.id}`}
-                          className="inline-flex items-center px-3 py-1.5 rounded-lg bg-sky-50 hover:bg-sky-100 text-sky-700 text-xs font-semibold"
-                        >
-                          Manage
-                        </Link>
-                      </td>
+                      </span>
+                      <StatusBadge status={c.status} />
+                    </div>
+                    <p className="text-sm font-bold text-slate-900">
+                      {c.title}
+                    </p>
+                    <p className="text-xs text-slate-500">
+                      {c.student.name} · {c.building}, Floor {c.floor}, Room{' '}
+                      {c.roomNumber}
+                    </p>
+                    <div className="flex items-center justify-between pt-1">
+                      <PriorityBadge priority={c.priority} />
+                      <Link
+                        to={`/admin/complaints/${c.id}`}
+                        className="px-3 py-1.5 rounded-lg bg-sky-50 text-sky-700 text-xs font-semibold"
+                      >
+                        Manage →
+                      </Link>
+                    </div>
+                  </div>
+                ))}
+              </div>
+
+              {/* Desktop Table */}
+              <div className="hidden md:block overflow-x-auto">
+                <table className="w-full text-left text-sm">
+                  <thead className="bg-slate-50 text-xs text-slate-500 uppercase tracking-wider">
+                    <tr>
+                      <th className="px-5 py-3 font-semibold">ID</th>
+                      <th className="px-5 py-3 font-semibold">Complaint</th>
+                      <th className="px-5 py-3 font-semibold">Student</th>
+                      <th className="px-5 py-3 font-semibold">Location</th>
+                      <th className="px-5 py-3 font-semibold">
+                        Assigned Staff
+                      </th>
+                      <th className="px-5 py-3 font-semibold">Priority</th>
+                      <th className="px-5 py-3 font-semibold">Status</th>
+                      <th className="px-5 py-3 font-semibold text-right">
+                        Action
+                      </th>
                     </tr>
-                  ))}
-                </tbody>
-              </table>
-            </div>
+                  </thead>
+                  <tbody className="divide-y divide-slate-100">
+                    {sortedComplaints.map((c) => (
+                      <tr
+                        key={c.id}
+                        className="hover:bg-slate-50/70 transition-colors"
+                      >
+                        <td className="px-5 py-3.5 font-mono text-xs font-bold text-[#0F294A] whitespace-nowrap">
+                          {c.complaintCode}
+                        </td>
+                        <td className="px-5 py-3.5">
+                          <p className="font-semibold text-slate-900 line-clamp-1">
+                            {c.title}
+                          </p>
+                          <p className="text-xs text-slate-500">{c.category}</p>
+                        </td>
+                        <td className="px-5 py-3.5 text-xs">
+                          <p className="font-semibold text-slate-800">
+                            {c.student.name}
+                          </p>
+                          <p className="text-slate-500">
+                            {c.student.studentId || c.student.email}
+                          </p>
+                        </td>
+                        <td className="px-5 py-3.5 text-xs text-slate-600">
+                          <div>
+                            {c.building}, Floor {c.floor}, Room {c.roomNumber}
+                          </div>
+                          {c.location.latitude !== null && (
+                            <span className="inline-flex items-center gap-1 text-[11px] text-sky-600 font-medium">
+                              <MapPin className="h-3 w-3" />
+                              GPS Pin
+                            </span>
+                          )}
+                        </td>
+                        <td className="px-5 py-3.5 text-xs text-slate-700">
+                          {c.assignment?.staffName || (
+                            <span className="text-slate-400">Unassigned</span>
+                          )}
+                        </td>
+                        <td className="px-5 py-3.5">
+                          <PriorityBadge priority={c.priority} />
+                        </td>
+                        <td className="px-5 py-3.5">
+                          <StatusBadge status={c.status} />
+                        </td>
+                        <td className="px-5 py-3.5 text-right">
+                          <Link
+                            to={`/admin/complaints/${c.id}`}
+                            className="inline-flex items-center px-3 py-1.5 rounded-lg bg-sky-50 hover:bg-sky-100 text-sky-700 text-xs font-semibold"
+                          >
+                            Manage
+                          </Link>
+                        </td>
+                      </tr>
+                    ))}
+                  </tbody>
+                </table>
+              </div>
+            </>
           )}
         </div>
       </div>

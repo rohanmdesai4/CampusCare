@@ -1,10 +1,10 @@
 import { useCallback, useEffect, useState } from 'react';
 import { Link } from 'react-router-dom';
 import {
-  AlertTriangle,
   CheckCircle2,
   Clock,
   FileSpreadsheet,
+  GraduationCap,
   Wrench,
 } from 'lucide-react';
 import {
@@ -22,7 +22,8 @@ import {
   XAxis,
   YAxis,
 } from 'recharts';
-import { LoadingSpinner } from '../../components/Logo';
+import { DashboardSkeleton } from '../../components/Skeleton';
+import { PriorityBadge, StatusBadge } from '../../components/StatusBadge';
 import { useNotifications } from '../../context/NotificationsContext';
 import { apiRequest } from '../../lib/api';
 import type { AdminStats } from '../../types';
@@ -56,15 +57,21 @@ export function AdminDashboardPage() {
   return (
     <AdminLayout
       title="Administrator Analytics Dashboard"
-      subtitle="Live overview of campus maintenance complaints, trends, and resolution efficiency"
+      subtitle="Campus-wide overview of students, complaints, maintenance staff, and resolution trends"
     >
       {loading || !stats ? (
-        <LoadingSpinner label="Loading campus analytics..." />
+        <DashboardSkeleton cards={5} />
       ) : (
         <div className="space-y-6">
           {/* 5 Required KPI Cards */}
           <div className="grid grid-cols-2 md:grid-cols-3 xl:grid-cols-5 gap-4">
             {[
+              {
+                label: 'Total Students',
+                value: stats.kpis.totalStudents,
+                icon: GraduationCap,
+                color: 'bg-indigo-50 text-indigo-600',
+              },
               {
                 label: 'Total Complaints',
                 value: stats.kpis.totalComplaints,
@@ -78,29 +85,23 @@ export function AdminDashboardPage() {
                 color: 'bg-orange-50 text-orange-600',
               },
               {
-                label: 'In Progress',
-                value: stats.kpis.inProgressComplaints,
-                icon: Wrench,
-                color: 'bg-sky-50 text-sky-600',
-              },
-              {
                 label: 'Resolved Complaints',
                 value: stats.kpis.resolvedComplaints,
                 icon: CheckCircle2,
                 color: 'bg-emerald-50 text-emerald-600',
               },
               {
-                label: 'High Priority Open',
-                value: stats.kpis.highPriorityComplaints,
-                icon: AlertTriangle,
-                color: 'bg-red-50 text-red-600',
+                label: 'Active Staff',
+                value: stats.kpis.activeStaff,
+                icon: Wrench,
+                color: 'bg-sky-50 text-sky-600',
               },
             ].map((kpi) => {
               const Icon = kpi.icon;
               return (
                 <div
                   key={kpi.label}
-                  className="bg-white rounded-2xl p-5 border border-slate-200/80 shadow-xs"
+                  className="bg-white rounded-2xl p-5 border border-slate-200/80 shadow-xs hover:shadow-sm transition-shadow"
                 >
                   <div className="flex items-center justify-between gap-2">
                     <span className="text-xs font-semibold text-slate-500">
@@ -123,6 +124,24 @@ export function AdminDashboardPage() {
           {/* Resolution KPI Summary Bar */}
           <div className="bg-white rounded-2xl p-5 border border-slate-200/80 shadow-xs flex flex-col sm:flex-row sm:items-center justify-between gap-4">
             <div className="flex flex-wrap items-center gap-6">
+              <div>
+                <p className="text-xs font-semibold text-slate-500">
+                  In Progress
+                </p>
+                <p className="text-2xl font-extrabold text-sky-600">
+                  {stats.kpis.inProgressComplaints}
+                </p>
+              </div>
+              <div className="h-8 w-px bg-slate-200 hidden sm:block" />
+              <div>
+                <p className="text-xs font-semibold text-slate-500">
+                  High Priority Open
+                </p>
+                <p className="text-2xl font-extrabold text-red-600">
+                  {stats.kpis.highPriorityComplaints}
+                </p>
+              </div>
+              <div className="h-8 w-px bg-slate-200 hidden sm:block" />
               <div>
                 <p className="text-xs font-semibold text-slate-500">
                   Overall Resolution Rate
@@ -151,13 +170,12 @@ export function AdminDashboardPage() {
 
           {/* 4 Interactive Charts */}
           <div className="grid lg:grid-cols-2 gap-6">
-            {/* 1. Complaints by Category */}
             <div className="bg-white rounded-2xl p-5 border border-slate-200/80 shadow-xs">
               <h3 className="text-sm font-bold text-[#0F294A] mb-1">
                 Complaints by Category
               </h3>
               <p className="text-xs text-slate-500 mb-4">
-                Distribution across the 9 campus issue categories
+                Distribution across campus issue categories
               </p>
               <div className="h-72">
                 <ResponsiveContainer width="100%" height="100%">
@@ -189,7 +207,6 @@ export function AdminDashboardPage() {
               </div>
             </div>
 
-            {/* 2. Complaints by Status */}
             <div className="bg-white rounded-2xl p-5 border border-slate-200/80 shadow-xs">
               <h3 className="text-sm font-bold text-[#0F294A] mb-1">
                 Complaints by Status
@@ -200,8 +217,7 @@ export function AdminDashboardPage() {
               <div className="h-72">
                 {stats.kpis.totalComplaints === 0 ? (
                   <div className="h-full flex items-center justify-center text-xs text-slate-400">
-                    No complaints recorded yet. Submit complaints to see status
-                    distribution.
+                    No complaints recorded yet.
                   </div>
                 ) : (
                   <ResponsiveContainer width="100%" height="100%">
@@ -231,7 +247,6 @@ export function AdminDashboardPage() {
               </div>
             </div>
 
-            {/* 3. Monthly Complaint Trends */}
             <div className="bg-white rounded-2xl p-5 border border-slate-200/80 shadow-xs">
               <h3 className="text-sm font-bold text-[#0F294A] mb-1">
                 Monthly Complaint Trends
@@ -281,7 +296,6 @@ export function AdminDashboardPage() {
               </div>
             </div>
 
-            {/* 4. Resolution Statistics */}
             <div className="bg-white rounded-2xl p-5 border border-slate-200/80 shadow-xs">
               <h3 className="text-sm font-bold text-[#0F294A] mb-1">
                 Resolution Statistics by Category
@@ -318,6 +332,64 @@ export function AdminDashboardPage() {
                 </ResponsiveContainer>
               </div>
             </div>
+          </div>
+
+          {/* Recent Complaint Submissions */}
+          <div className="bg-white rounded-2xl border border-slate-200/80 shadow-xs overflow-hidden">
+            <div className="px-5 py-4 border-b border-slate-100 flex items-center justify-between">
+              <div>
+                <h3 className="text-base font-bold text-[#0F294A]">
+                  Recent Complaint Submissions
+                </h3>
+                <p className="text-xs text-slate-500">
+                  Latest tickets requiring triage or dispatch
+                </p>
+              </div>
+              <Link
+                to="/admin/complaints"
+                className="text-xs font-semibold text-sky-600 hover:text-sky-700"
+              >
+                View All →
+              </Link>
+            </div>
+
+            {stats.recentComplaints.length === 0 ? (
+              <div className="p-8 text-center text-xs text-slate-500">
+                No complaints have been submitted yet.
+              </div>
+            ) : (
+              <div className="divide-y divide-slate-100">
+                {stats.recentComplaints.map((r) => (
+                  <Link
+                    key={r.id}
+                    to={`/admin/complaints/${r.id}`}
+                    className="px-5 py-3.5 flex flex-col sm:flex-row sm:items-center justify-between gap-2 hover:bg-slate-50/80 transition-colors"
+                  >
+                    <div>
+                      <div className="flex items-center gap-2">
+                        <span className="font-mono text-xs font-bold text-[#0F294A]">
+                          {r.complaintCode}
+                        </span>
+                        <span className="text-xs text-sky-700 font-semibold">
+                          {r.category}
+                        </span>
+                      </div>
+                      <p className="text-sm font-semibold text-slate-900 mt-0.5">
+                        {r.title}
+                      </p>
+                      <p className="text-xs text-slate-500">
+                        {r.studentName} · {r.building} ·{' '}
+                        {new Date(r.createdAt).toLocaleString()}
+                      </p>
+                    </div>
+                    <div className="flex items-center gap-2 shrink-0">
+                      <PriorityBadge priority={r.priority} />
+                      <StatusBadge status={r.status} />
+                    </div>
+                  </Link>
+                ))}
+              </div>
+            )}
           </div>
         </div>
       )}

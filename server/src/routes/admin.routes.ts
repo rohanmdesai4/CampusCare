@@ -123,6 +123,34 @@ adminRouter.get('/stats', (_req: AuthenticatedRequest, res: Response) => {
   const totalCount = summary.total || 0;
   const resolvedCount = summary.resolved || 0;
 
+  const userCounts = db
+    .prepare(
+      `SELECT
+        (SELECT COUNT(*) FROM users WHERE role = 'student') AS total_students,
+        (SELECT COUNT(*) FROM maintenance_staff ms JOIN users u ON u.id = ms.user_id WHERE u.is_active = 1) AS active_staff`
+    )
+    .get() as { total_students: number; active_staff: number };
+
+  const recentRows = db
+    .prepare(
+      `SELECT c.id, c.complaint_code, c.title, c.category, c.priority, c.status, c.building, c.created_at, u.name AS student_name
+       FROM complaints c
+       JOIN users u ON u.id = c.student_id
+       ORDER BY c.created_at DESC, c.id DESC
+       LIMIT 5`
+    )
+    .all() as Array<{
+    id: number;
+    complaint_code: string;
+    title: string;
+    category: string;
+    priority: string;
+    status: string;
+    building: string;
+    created_at: string;
+    student_name: string;
+  }>;
+
   res.json({
     kpis: {
       totalComplaints: totalCount,
@@ -131,6 +159,8 @@ adminRouter.get('/stats', (_req: AuthenticatedRequest, res: Response) => {
       resolvedComplaints: resolvedCount,
       rejectedComplaints: summary.rejected || 0,
       highPriorityComplaints: summary.high_priority || 0,
+      totalStudents: userCounts.total_students || 0,
+      activeStaff: userCounts.active_staff || 0,
       resolutionRate:
         totalCount > 0 ? Math.round((resolvedCount / totalCount) * 100) : 0,
       avgResolutionHours:
@@ -141,6 +171,17 @@ adminRouter.get('/stats', (_req: AuthenticatedRequest, res: Response) => {
     byCategory,
     byStatus,
     monthlyTrends,
+    recentComplaints: recentRows.map((r) => ({
+      id: r.id,
+      complaintCode: r.complaint_code,
+      title: r.title,
+      category: r.category,
+      priority: r.priority,
+      status: r.status,
+      building: r.building,
+      createdAt: r.created_at,
+      studentName: r.student_name,
+    })),
   });
 });
 

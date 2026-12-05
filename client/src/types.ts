@@ -135,6 +135,8 @@ export interface AdminStats {
     resolvedComplaints: number;
     rejectedComplaints: number;
     highPriorityComplaints: number;
+    totalStudents: number;
+    activeStaff: number;
     resolutionRate: number;
     avgResolutionHours: number;
   };
@@ -153,5 +155,16 @@ export interface AdminStats {
     month: string;
     submitted: number;
     resolved: number;
+  }>;
+  recentComplaints: Array<{
+    id: number;
+    complaintCode: string;
+    title: string;
+    category: ComplaintCategory;
+    priority: ComplaintPriority;
+    status: ComplaintStatus;
+    building: string;
+    createdAt: string;
+    studentName: string;
   }>;
 }

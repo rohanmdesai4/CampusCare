@@ -1,7 +1,7 @@
 import { useCallback, useEffect, useState } from 'react';
 import { Link } from 'react-router-dom';
 import { MapPin, Search } from 'lucide-react';
-import { LoadingSpinner } from '../../components/Logo';
+import { TableSkeleton } from '../../components/Skeleton';
 import { PriorityBadge, StatusBadge } from '../../components/StatusBadge';
 import { useNotifications } from '../../context/NotificationsContext';
 import { apiRequest } from '../../lib/api';
@@ -87,7 +87,7 @@ export function StudentComplaintsPage() {
         {/* List */}
         <div className="bg-white rounded-2xl border border-slate-200 shadow-xs overflow-hidden">
           {loading ? (
-            <LoadingSpinner label="Loading complaints..." />
+            <TableSkeleton rows={5} />
           ) : complaints.length === 0 ? (
             <div className="p-10 text-center text-sm text-slate-500">
               No complaints match your current filter.

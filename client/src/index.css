@@ -8,15 +8,15 @@
   --color-navy-700: #1e4b82;
   --color-sky-500: #0ea5e9;
   --color-sky-400: #38bdf8;
-  --color-canvas: #f4f6f9;
+  --color-canvas: #f5f7fa;
 
   --font-sans: "Inter", system-ui, -apple-system, sans-serif;
-  --font-display: "Plus Jakarta Sans", "Inter", system-ui, sans-serif;
+  --font-display: "Poppins", "Inter", system-ui, sans-serif;
 }
 
 body {
   font-family: var(--font-sans);
-  background-color: #f4f6f9;
+  background-color: #f5f7fa;
   color: #0f172a;
 }
 
@@ -40,6 +40,19 @@ h1, h2, h3, h4, .font-display {
   }
 }
 
+@keyframes gentleFloat {
+  0%, 100% {
+    transform: translateY(0px);
+  }
+  50% {
+    transform: translateY(-6px);
+  }
+}
+
 .animate-fade-up {
-  animation: fadeSlideUp 0.3s ease-out both;
+  animation: fadeSlideUp 0.28s ease-out both;
+}
+
+.animate-float-slow {
+  animation: gentleFloat 6s ease-in-out infinite;
 }

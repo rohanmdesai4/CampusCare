@@ -6,6 +6,7 @@ import fs from 'node:fs';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { requireAuth, type AuthenticatedRequest } from './auth.js';
+import { getDb } from './db.js';
 import { isEmailConfigured } from './mailer.js';
 import { registerSseClient } from './realtime.js';
 import { adminRouter } from './routes/admin.routes.js';
@@ -60,6 +61,33 @@ export function createApp() {
       service: 'CampusCare API',
       emailConfigured: isEmailConfigured(),
       timestamp: new Date().toISOString(),
+    });
+  });
+
+  app.get('/api/public/stats', (_req, res) => {
+    const db = getDb();
+    const complaintRow = db
+      .prepare(
+        `SELECT
+          COUNT(*) AS total_complaints,
+          SUM(CASE WHEN status = 'Resolved' THEN 1 ELSE 0 END) AS resolved_complaints
+         FROM complaints`
+      )
+      .get() as {
+      total_complaints: number;
+      resolved_complaints: number | null;
+    };
+
+    const studentRow = db
+      .prepare(
+        "SELECT COUNT(*) AS active_students FROM users WHERE role = 'student' AND is_active = 1"
+      )
+      .get() as { active_students: number };
+
+    res.json({
+      totalComplaints: complaintRow.total_complaints || 0,
+      resolvedComplaints: complaintRow.resolved_complaints || 0,
+      activeStudents: studentRow.active_students || 0,
     });
   });
 

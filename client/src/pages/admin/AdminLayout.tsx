@@ -2,24 +2,54 @@ import React from 'react';
 import {
   ClipboardList,
   LayoutDashboard,
+  Settings,
   Users,
   Wrench,
 } from 'lucide-react';
 import {
   DashboardLayout,
-  type NavItem,
+  type NavSection,
 } from '../../components/DashboardLayout';
 
-const ADMIN_NAV: NavItem[] = [
+const ADMIN_NAV_SECTIONS: NavSection[] = [
   {
-    to: '/admin/dashboard',
-    label: 'Analytics Dashboard',
-    icon: LayoutDashboard,
-    end: true,
+    section: 'Overview',
+    items: [
+      {
+        to: '/admin/dashboard',
+        label: 'Analytics Dashboard',
+        icon: LayoutDashboard,
+        end: true,
+      },
+    ],
   },
-  { to: '/admin/complaints', label: 'All Complaints', icon: ClipboardList },
-  { to: '/admin/staff', label: 'Maintenance Staff', icon: Wrench },
-  { to: '/admin/users', label: 'Student & User Accounts', icon: Users },
+  {
+    section: 'Operations',
+    items: [
+      {
+        to: '/admin/complaints',
+        label: 'All Complaints',
+        icon: ClipboardList,
+      },
+    ],
+  },
+  {
+    section: 'Directory',
+    items: [
+      { to: '/admin/staff', label: 'Maintenance Staff', icon: Wrench },
+      { to: '/admin/users', label: 'Student & User Accounts', icon: Users },
+    ],
+  },
+  {
+    section: 'System',
+    items: [
+      {
+        to: '/admin/settings',
+        label: 'Profile & Settings',
+        icon: Settings,
+      },
+    ],
+  },
 ];
 
 export function AdminLayout({
@@ -32,7 +62,11 @@ export function AdminLayout({
   children: React.ReactNode;
 }) {
   return (
-    <DashboardLayout title={title} subtitle={subtitle} navItems={ADMIN_NAV}>
+    <DashboardLayout
+      title={title}
+      subtitle={subtitle}
+      navSections={ADMIN_NAV_SECTIONS}
+    >
       {children}
     </DashboardLayout>
   );

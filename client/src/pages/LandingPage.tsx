@@ -1,4 +1,4 @@
-import React, { useState } from 'react';
+import React, { useEffect, useState } from 'react';
 import { Link } from 'react-router-dom';
 import {
   ArrowRight,
@@ -23,15 +23,33 @@ import { Logo } from '../components/Logo';
 import { useAuth } from '../context/AuthContext';
 import { useToast } from '../context/ToastContext';
 
+interface PublicStats {
+  totalComplaints: number;
+  resolvedComplaints: number;
+  activeStudents: number;
+}
+
 export function LandingPage() {
   const { user } = useAuth();
   const { showToast } = useToast();
   const [mobileMenuOpen, setMobileMenuOpen] = useState(false);
+  const [stats, setStats] = useState<PublicStats | null>(null);
   const [contactForm, setContactForm] = useState({
     name: '',
     email: '',
     message: '',
   });
+
+  useEffect(() => {
+    fetch('/api/public/stats')
+      .then((r) => (r.ok ? r.json() : null))
+      .then((data: PublicStats | null) => {
+        if (data) setStats(data);
+      })
+      .catch(() => {
+        // Ignore transient public stats errors
+      });
+  }, []);
 
   const portalLink =
     user?.role === 'admin'
@@ -52,15 +70,21 @@ export function LandingPage() {
   };
 
   return (
-    <div className="min-h-screen bg-white text-slate-900">
+    <div id="home" className="min-h-screen bg-white text-slate-900">
       {/* Sticky Navbar */}
-      <header className="sticky top-0 z-40 bg-white/95 backdrop-blur-md border-b border-slate-200">
+      <header className="sticky top-0 z-40 bg-white/95 backdrop-blur-md border-b border-slate-200/80">
         <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 h-16 flex items-center justify-between gap-4">
-          <Link to="/">
+          <Link to="/" aria-label="CampusCare Home">
             <Logo />
           </Link>
 
-          <nav className="hidden md:flex items-center gap-7 text-sm font-medium text-slate-600">
+          <nav
+            aria-label="Primary navigation"
+            className="hidden lg:flex items-center gap-6 text-sm font-medium text-slate-600"
+          >
+            <a href="#home" className="hover:text-[#0F294A] transition-colors">
+              Home
+            </a>
             <a href="#about" className="hover:text-[#0F294A] transition-colors">
               About
             </a>
@@ -90,7 +114,7 @@ export function LandingPage() {
             </a>
           </nav>
 
-          <div className="hidden md:flex items-center gap-2.5">
+          <div className="hidden lg:flex items-center gap-2.5">
             {user ? (
               <Link
                 to={portalLink}
@@ -121,7 +145,7 @@ export function LandingPage() {
           <button
             type="button"
             onClick={() => setMobileMenuOpen((v) => !v)}
-            className="md:hidden p-2 rounded-lg text-slate-600 hover:bg-slate-100"
+            className="lg:hidden p-2 rounded-lg text-slate-600 hover:bg-slate-100"
             aria-label="Toggle Menu"
           >
             {mobileMenuOpen ? (
@@ -134,43 +158,25 @@ export function LandingPage() {
 
         {/* Mobile Nav */}
         {mobileMenuOpen && (
-          <div className="md:hidden border-t border-slate-200 bg-white px-4 py-4 space-y-3 animate-fade-up">
+          <div className="lg:hidden border-t border-slate-200 bg-white px-4 py-4 space-y-3 animate-fade-up">
             <div className="flex flex-col space-y-2 text-sm font-medium text-slate-700">
-              <a
-                href="#about"
-                onClick={() => setMobileMenuOpen(false)}
-                className="py-1.5"
-              >
-                About
-              </a>
-              <a
-                href="#how-it-works"
-                onClick={() => setMobileMenuOpen(false)}
-                className="py-1.5"
-              >
-                How It Works
-              </a>
-              <a
-                href="#features"
-                onClick={() => setMobileMenuOpen(false)}
-                className="py-1.5"
-              >
-                Features
-              </a>
-              <a
-                href="#benefits"
-                onClick={() => setMobileMenuOpen(false)}
-                className="py-1.5"
-              >
-                Benefits
-              </a>
-              <a
-                href="#contact"
-                onClick={() => setMobileMenuOpen(false)}
-                className="py-1.5"
-              >
-                Contact
-              </a>
+              {[
+                ['#home', 'Home'],
+                ['#about', 'About'],
+                ['#how-it-works', 'How It Works'],
+                ['#features', 'Features'],
+                ['#benefits', 'Benefits'],
+                ['#contact', 'Contact'],
+              ].map(([href, label]) => (
+                <a
+                  key={href}
+                  href={href}
+                  onClick={() => setMobileMenuOpen(false)}
+                  className="py-1.5 hover:text-[#0F294A]"
+                >
+                  {label}
+                </a>
+              ))}
             </div>
             <div className="pt-2 border-t border-slate-100 grid grid-cols-2 gap-2">
               <Link
@@ -183,7 +189,7 @@ export function LandingPage() {
                 to="/register"
                 className="text-center px-3 py-2.5 rounded-xl text-sm font-semibold bg-[#0EA5E9] text-white"
               >
-                Register
+                Student Registration
               </Link>
             </div>
           </div>
@@ -191,10 +197,10 @@ export function LandingPage() {
       </header>
 
       {/* Hero Section */}
-      <section className="relative overflow-hidden bg-gradient-to-br from-[#0F294A] via-[#133560] to-[#0A1E38] text-white">
-        <div className="absolute inset-0 opacity-20 pointer-events-none">
-          <div className="absolute -top-24 -right-24 w-96 h-96 rounded-full bg-sky-400 blur-3xl" />
-          <div className="absolute bottom-0 left-10 w-72 h-72 rounded-full bg-sky-500 blur-3xl" />
+      <section className="relative overflow-hidden bg-gradient-to-br from-[#091A32] via-[#0F294A] to-[#163A66] text-white">
+        <div className="absolute inset-0 opacity-25 pointer-events-none overflow-hidden">
+          <div className="absolute -top-24 -right-24 w-96 h-96 rounded-full bg-sky-400 blur-3xl animate-float-slow" />
+          <div className="absolute bottom-0 left-10 w-72 h-72 rounded-full bg-sky-500 blur-3xl animate-float-slow" />
         </div>
 
         <div className="relative max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-16 lg:py-24 grid lg:grid-cols-12 gap-12 items-center">
@@ -205,30 +211,28 @@ export function LandingPage() {
             </div>
 
             <h1 className="text-3xl sm:text-5xl lg:text-[3.25rem] font-extrabold leading-tight tracking-tight">
-              CampusCare
-              <span className="block text-sky-300 text-2xl sm:text-3xl lg:text-4xl font-bold mt-2">
-                “Making Every Campus Better, One Complaint at a Time.”
-              </span>
+              Making Every Campus Better,{' '}
+              <span className="text-sky-300">One Complaint at a Time.</span>
             </h1>
 
             <p className="text-slate-200 text-base sm:text-lg max-w-2xl leading-relaxed">
               A unified digital portal connecting students, campus
-              administrators, and maintenance engineers. Report infrastructure
-              issues with live GPS coordinates, interactive OpenStreetMap pins,
-              photo evidence, and real-time resolution tracking.
+              administrators, and maintenance teams. Report facility issues with
+              real GPS pins, interactive OpenStreetMap views, photo evidence,
+              and live 5-stage resolution tracking.
             </p>
 
             <div className="flex flex-wrap items-center gap-3 pt-2">
               <Link
                 to="/register"
-                className="inline-flex items-center gap-2 px-6 py-3.5 rounded-xl bg-[#0EA5E9] hover:bg-sky-400 text-white font-semibold text-sm shadow-lg shadow-sky-500/30 transition-all"
+                className="inline-flex items-center gap-2 px-6 py-3.5 rounded-xl bg-[#0EA5E9] hover:bg-sky-400 text-white font-semibold text-sm shadow-lg shadow-sky-500/30 transition-all hover:-translate-y-0.5"
               >
-                Student Registration
+                Get Started
                 <ArrowRight className="h-4 w-4" />
               </Link>
               <Link
                 to="/login"
-                className="inline-flex items-center gap-2 px-5 py-3.5 rounded-xl bg-white text-[#0F294A] hover:bg-slate-100 font-semibold text-sm shadow-sm transition-all"
+                className="inline-flex items-center gap-2 px-5 py-3.5 rounded-xl bg-white text-[#0F294A] hover:bg-slate-100 font-semibold text-sm shadow-sm transition-all hover:-translate-y-0.5"
               >
                 Student Login
               </Link>
@@ -253,22 +257,31 @@ export function LandingPage() {
               </Link>
             </div>
 
+            {/* Live Database Statistics */}
             <div className="grid grid-cols-3 gap-4 pt-6 border-t border-white/10 max-w-lg">
-              <div>
-                <p className="text-xl sm:text-2xl font-bold text-white">GPS</p>
-                <p className="text-xs text-slate-300">Live Pin & Accuracy</p>
-              </div>
-              <div>
-                <p className="text-xl sm:text-2xl font-bold text-white">
-                  3 Portals
+              <div className="bg-white/5 rounded-2xl p-3.5 border border-white/10">
+                <p className="text-2xl sm:text-3xl font-extrabold text-white">
+                  {stats ? stats.totalComplaints : '—'}
                 </p>
-                <p className="text-xs text-slate-300">Student, Admin, Staff</p>
-              </div>
-              <div>
-                <p className="text-xl sm:text-2xl font-bold text-white">
-                  Real-Time
+                <p className="text-xs text-slate-300 mt-0.5">
+                  Total Complaints
                 </p>
-                <p className="text-xs text-slate-300">Status & Alerts</p>
+              </div>
+              <div className="bg-white/5 rounded-2xl p-3.5 border border-white/10">
+                <p className="text-2xl sm:text-3xl font-extrabold text-emerald-300">
+                  {stats ? stats.resolvedComplaints : '—'}
+                </p>
+                <p className="text-xs text-slate-300 mt-0.5">
+                  Resolved Complaints
+                </p>
+              </div>
+              <div className="bg-white/5 rounded-2xl p-3.5 border border-white/10">
+                <p className="text-2xl sm:text-3xl font-extrabold text-sky-300">
+                  {stats ? stats.activeStudents : '—'}
+                </p>
+                <p className="text-xs text-slate-300 mt-0.5">
+                  Active Students
+                </p>
               </div>
             </div>
           </div>
@@ -283,10 +296,8 @@ export function LandingPage() {
                 role="img"
                 aria-label="CampusCare Smart Campus Illustration"
               >
-                {/* Sky & Sun */}
                 <circle cx="385" cy="58" r="28" fill="#BAE6FD" />
                 <circle cx="385" cy="58" r="18" fill="#38BDF8" />
-                {/* Campus Lawn */}
                 <path
                   d="M0 275 Q140 250 260 272 T460 262 L460 340 L0 340 Z"
                   fill="#DCFCE7"
@@ -295,7 +306,6 @@ export function LandingPage() {
                   d="M0 295 Q180 278 330 295 T460 288 L460 340 L0 340 Z"
                   fill="#BBF7D0"
                 />
-                {/* Main Academic Building */}
                 <rect
                   x="95"
                   y="115"
@@ -305,8 +315,14 @@ export function LandingPage() {
                   fill="#0F294A"
                 />
                 <polygon points="85,115 205,65 325,115" fill="#163A66" />
-                <rect x="193" y="84" width="24" height="24" rx="12" fill="#38BDF8" />
-                {/* Building Windows */}
+                <rect
+                  x="193"
+                  y="84"
+                  width="24"
+                  height="24"
+                  rx="12"
+                  fill="#38BDF8"
+                />
                 {[0, 1, 2, 3].map((col) =>
                   [0, 1, 2].map((row) => (
                     <rect
@@ -320,9 +336,14 @@ export function LandingPage() {
                     />
                   ))
                 )}
-                {/* Entrance */}
-                <rect x="184" y="232" width="42" height="38" rx="4" fill="#0EA5E9" />
-                {/* Side Wing */}
+                <rect
+                  x="184"
+                  y="232"
+                  width="42"
+                  height="38"
+                  rx="4"
+                  fill="#0EA5E9"
+                />
                 <rect
                   x="35"
                   y="170"
@@ -335,12 +356,10 @@ export function LandingPage() {
                 <rect x="73" y="186" width="16" height="16" rx="2" fill="#BAE6FD" />
                 <rect x="49" y="212" width="16" height="16" rx="2" fill="#BAE6FD" />
                 <rect x="73" y="212" width="16" height="16" rx="2" fill="#BAE6FD" />
-                {/* Trees */}
                 <rect x="355" y="230" width="8" height="40" fill="#78350F" />
                 <circle cx="359" cy="212" r="24" fill="#16A34A" />
                 <rect x="405" y="240" width="7" height="30" fill="#78350F" />
                 <circle cx="408" cy="224" r="18" fill="#22C55E" />
-                {/* GPS Location Pin Floating */}
                 <g transform="translate(215, 118)">
                   <circle cx="16" cy="52" r="14" fill="#0EA5E9" fillOpacity="0.22" />
                   <path
@@ -351,7 +370,6 @@ export function LandingPage() {
                   />
                   <circle cx="16" cy="18" r="5.5" fill="white" />
                 </g>
-                {/* Floating Status Card */}
                 <rect
                   x="275"
                   y="148"
@@ -376,13 +394,27 @@ export function LandingPage() {
                   fontWeight="700"
                   fill="#0F294A"
                 >
-                  GPS Verified
+                  GPS & Map Ready
                 </text>
                 <text x="313" y="183" fontSize="9" fill="#64748B">
-                  Block A · Lab 204
+                  Block A · Room 204
                 </text>
-                <rect x="290" y="193" width="128" height="7" rx="3.5" fill="#E0F2FE" />
-                <rect x="290" y="193" width="92" height="7" rx="3.5" fill="#0EA5E9" />
+                <rect
+                  x="290"
+                  y="193"
+                  width="128"
+                  height="7"
+                  rx="3.5"
+                  fill="#E0F2FE"
+                />
+                <rect
+                  x="290"
+                  y="193"
+                  width="92"
+                  height="7"
+                  rx="3.5"
+                  fill="#0EA5E9"
+                />
               </svg>
 
               <div className="mt-4 grid grid-cols-2 gap-3 text-xs">
@@ -392,7 +424,7 @@ export function LandingPage() {
                 </div>
                 <div className="bg-white/10 rounded-xl p-3 border border-white/10 flex items-center gap-2.5">
                   <ShieldCheck className="h-4 w-4 text-emerald-300 shrink-0" />
-                  <span>Role-Based Access Control</span>
+                  <span>Verified Role-Based Access</span>
                 </div>
               </div>
             </div>
@@ -401,7 +433,7 @@ export function LandingPage() {
       </section>
 
       {/* About Section */}
-      <section id="about" className="py-16 lg:py-20 bg-[#F4F6F9]">
+      <section id="about" className="py-16 lg:py-20 bg-[#F5F7FA]">
         <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
           <div className="max-w-3xl mx-auto text-center space-y-4">
             <span className="text-xs font-bold uppercase tracking-wider text-sky-600">
@@ -411,11 +443,10 @@ export function LandingPage() {
               Modernizing Campus Infrastructure Care
             </h2>
             <p className="text-slate-600 text-base sm:text-lg leading-relaxed">
-              Traditional paper registers and scattered emails delay urgent
-              repairs across large college campuses. CampusCare replaces
-              guesswork with structured digital complaints, exact GPS
-              coordinates, photo evidence, staff dispatch workflows, and full
-              audit transparency.
+              CampusCare replaces manual paper registers and scattered emails
+              with structured digital complaints, GPS coordinates, photo
+              evidence, maintenance dispatch workflows, and real-time audit
+              transparency.
             </p>
           </div>
 
@@ -424,7 +455,7 @@ export function LandingPage() {
               {
                 icon: Building2,
                 title: 'Built for Real Campuses',
-                desc: 'Captures building, floor, room number, and exact browser GPS coordinates so maintenance teams locate issues immediately.',
+                desc: 'Captures building, floor, room number, and exact GPS or map-pinned coordinates so maintenance teams locate issues immediately.',
               },
               {
                 icon: Lock,
@@ -441,7 +472,7 @@ export function LandingPage() {
               return (
                 <div
                   key={item.title}
-                  className="bg-white rounded-2xl p-6 border border-slate-200/80 shadow-sm hover:shadow-md transition-shadow"
+                  className="bg-white rounded-2xl p-6 border border-slate-200/80 shadow-xs hover:shadow-md transition-all"
                 >
                   <div className="h-11 w-11 rounded-xl bg-sky-50 text-sky-600 flex items-center justify-center mb-4">
                     <Icon className="h-5 w-5" />
@@ -476,27 +507,27 @@ export function LandingPage() {
               {
                 step: '01',
                 title: 'Report with Photos & GPS',
-                desc: 'Students select a category, upload issue photos, and pin their real GPS location on OpenStreetMap.',
+                desc: 'Students select a category, upload issue photos, and detect GPS or pin the location on OpenStreetMap.',
               },
               {
                 step: '02',
                 title: 'Admin Review & Dispatch',
-                desc: 'Administrators receive instant alerts, inspect coordinates, and assign the right maintenance engineer.',
+                desc: 'Administrators receive instant alerts, inspect coordinates, and assign the right maintenance technician.',
               },
               {
                 step: '03',
                 title: 'On-Site Staff Execution',
-                desc: 'Maintenance staff view the location map, update progress remarks, and upload completion photos.',
+                desc: 'Maintenance staff view the location map, update work progress notes, and upload completion photos.',
               },
               {
                 step: '04',
                 title: 'Verified Closure',
-                desc: 'Admins mark the complaint Resolved and students receive live notifications with resolution history.',
+                desc: 'Admins mark the complaint Resolved and students receive live notifications across all 5 tracking stages.',
               },
             ].map((s) => (
               <div
                 key={s.step}
-                className="relative bg-[#F4F6F9] rounded-2xl p-6 border border-slate-200/70"
+                className="relative bg-[#F5F7FA] rounded-2xl p-6 border border-slate-200/70 hover:border-sky-300 transition-colors"
               >
                 <span className="inline-flex items-center justify-center h-9 px-3 rounded-lg bg-[#0F294A] text-sky-300 text-xs font-bold">
                   Step {s.step}
@@ -514,7 +545,7 @@ export function LandingPage() {
       </section>
 
       {/* Main Features */}
-      <section id="features" className="py-16 lg:py-20 bg-[#F4F6F9]">
+      <section id="features" className="py-16 lg:py-20 bg-[#F5F7FA]">
         <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
           <div className="text-center max-w-2xl mx-auto mb-12">
             <span className="text-xs font-bold uppercase tracking-wider text-sky-600">
@@ -529,23 +560,23 @@ export function LandingPage() {
             {[
               {
                 icon: MapPin,
-                title: 'Browser GPS & Leaflet Maps',
-                desc: 'Detects real latitude, longitude, accuracy, and timestamp via browser Geolocation API with drag-to-adjust and manual fallback.',
+                title: 'Browser GPS & Interactive Maps',
+                desc: 'Detects real coordinates with accuracy telemetry, OpenStreetMap campus search, and drag-to-adjust map pinning.',
               },
               {
                 icon: ClipboardList,
-                title: '9 Specialized Categories',
+                title: 'Comprehensive Categories',
                 desc: 'Covers Electrical, Plumbing, Cleaning, Classroom, Furniture, Wi-Fi & Internet, Laboratory, Washroom, and Other.',
               },
               {
                 icon: Bell,
                 title: 'Real-Time Notifications',
-                desc: 'Instant in-app alerts via Server-Sent Events plus optional SMTP email notifications on every status transition.',
+                desc: 'Instant in-app alerts via Server-Sent Events plus optional SMTP email notifications on every status update.',
               },
               {
                 icon: Wrench,
                 title: 'Maintenance Staff Portal',
-                desc: 'Dedicated technician dashboard for viewing assigned tickets, navigating to map pins, and uploading proof-of-fix photos.',
+                desc: 'Dedicated technician dashboard for viewing assigned tickets, navigating to map pins, and uploading repair proof.',
               },
               {
                 icon: BarChart3,
@@ -554,15 +585,15 @@ export function LandingPage() {
               },
               {
                 icon: Clock,
-                title: 'Complete Audit Timeline',
-                desc: 'Every submission, staff assignment, remark, and status update is permanently logged with timestamps.',
+                title: '5-Stage Visual Tracking',
+                desc: 'Clear progress pipeline from Submitted → Under Review → Assigned → In Progress → Resolved.',
               },
             ].map((f) => {
               const Icon = f.icon;
               return (
                 <div
                   key={f.title}
-                  className="bg-white rounded-2xl p-6 border border-slate-200/80 shadow-sm"
+                  className="bg-white rounded-2xl p-6 border border-slate-200/80 shadow-xs hover:shadow-md transition-all"
                 >
                   <div className="h-10 w-10 rounded-xl bg-[#0F294A] text-sky-300 flex items-center justify-center mb-4">
                     <Icon className="h-5 w-5" />
@@ -606,7 +637,7 @@ export function LandingPage() {
                   'Submit complaints in under a minute with multiple photos.',
                   'Automatic unique Complaint ID (e.g., CC-2026-0001) for tracking.',
                   'One-click GPS capture with interactive OpenStreetMap confirmation.',
-                  'Live status updates, staff assignment details, and admin remarks.',
+                  'Visual 5-stage progress tracker, staff details, and admin remarks.',
                 ].map((pt) => (
                   <li key={pt} className="flex items-start gap-2.5">
                     <CheckCircle2 className="h-4 w-4 text-sky-400 mt-0.5 shrink-0" />
@@ -616,7 +647,7 @@ export function LandingPage() {
               </ul>
             </div>
 
-            <div className="bg-[#F4F6F9] rounded-3xl p-8 border border-slate-200">
+            <div className="bg-[#F5F7FA] rounded-3xl p-8 border border-slate-200">
               <div className="inline-flex items-center gap-2 px-3 py-1 rounded-full bg-sky-100 text-[#0F294A] text-xs font-semibold mb-4">
                 <ShieldCheck className="h-3.5 w-3.5 text-sky-600" />
                 For College Administration
@@ -626,7 +657,7 @@ export function LandingPage() {
               </h3>
               <ul className="space-y-3 text-sm text-slate-700">
                 {[
-                  'Filter and search every campus ticket by ID, student, category, priority, or date.',
+                  'Search, filter, and sort every campus ticket by ID, student, category, priority, or date.',
                   'Inspect exact reported GPS pins and uploaded photos before dispatching teams.',
                   'Manage student accounts, maintenance staff workloads, and role permissions.',
                   'Export CSV reports and monitor monthly trends and resolution speeds.',
@@ -643,7 +674,7 @@ export function LandingPage() {
       </section>
 
       {/* Contact Section */}
-      <section id="contact" className="py-16 lg:py-20 bg-[#F4F6F9]">
+      <section id="contact" className="py-16 lg:py-20 bg-[#F5F7FA]">
         <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 grid lg:grid-cols-12 gap-10 items-start">
           <div className="lg:col-span-5 space-y-5">
             <span className="text-xs font-bold uppercase tracking-wider text-sky-600">
@@ -680,7 +711,7 @@ export function LandingPage() {
 
           <form
             onSubmit={handleContactSubmit}
-            className="lg:col-span-7 bg-white rounded-2xl p-6 sm:p-8 border border-slate-200 shadow-sm space-y-4"
+            className="lg:col-span-7 bg-white rounded-2xl p-6 sm:p-8 border border-slate-200 shadow-xs space-y-4"
           >
             <div className="grid sm:grid-cols-2 gap-4">
               <div>
@@ -746,7 +777,7 @@ export function LandingPage() {
           <p className="text-xs text-slate-400 text-center">
             CampusCare — Making Every Campus Better, One Complaint at a Time.
           </p>
-          <div className="flex items-center gap-4 text-xs">
+          <div className="flex flex-wrap items-center justify-center gap-4 text-xs">
             <Link to="/login" className="hover:text-white">
               Student Login
             </Link>
@@ -754,7 +785,7 @@ export function LandingPage() {
               Student Registration
             </Link>
             <Link to="/staff/login" className="text-slate-400 hover:text-white">
-              Staff Portal
+              Staff Login
             </Link>
             <Link to="/admin/login" className="text-slate-400 hover:text-white">
               Admin Portal
