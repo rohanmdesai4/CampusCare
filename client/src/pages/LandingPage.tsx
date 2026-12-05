@@ -698,7 +698,12 @@ export function LandingPage() {
                 <div className="h-9 w-9 rounded-lg bg-white border border-slate-200 flex items-center justify-center text-sky-600">
                   <Phone className="h-4 w-4" />
                 </div>
-                <span>+91 (080) 2450-8800 (24/7 Campus Maintenance)</span>
+                <a
+                  href="tel:+919986727511"
+                  className="hover:text-[#0F294A] font-medium"
+                >
+                  +91 9986727511 (24/7 Campus Maintenance)
+                </a>
               </div>
               <div className="flex items-center gap-3">
                 <div className="h-9 w-9 rounded-lg bg-white border border-slate-200 flex items-center justify-center text-sky-600">
